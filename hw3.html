@@ -1,0 +1,132 @@
+﻿<!DOCTYPE html>
+
+<html>
+	<head>
+		<title>Домашно 3</title>
+		<meta charset="utf-8">
+		
+		<meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
+		
+		<script type="importmap">
+		  {
+			"imports": {
+			  "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+			  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/",
+			  "vax": "https://boytchev.github.io/CourseVAX/lib/vax.js"
+			}
+		  }
+		</script>
+	</head>
+	
+	<body>
+		<script type="module">
+		
+			import * as THREE from "three";
+			import * as VAX from "vax";
+
+			VAX.init();
+
+			VAX.scene.background = new THREE.Color('white');
+
+			VAX.camera.position.set(0, 0, 0);
+			VAX.camera.lookAt(new THREE.Vector3(0, 0, 50));
+			VAX.light.position.set(0,0,0);
+
+			var geometry= new THREE.ConeGeometry(1.5,4,16,1);
+
+			for (let i = 0; i < 100; i++) {
+				var c=new THREE.Mesh(geometry,new THREE.MeshPhongMaterial({
+					color: new THREE.Color(Math.random(), Math.random(), Math.random()),
+					shininess: 50
+				}));
+				c.position.set(THREE.MathUtils.randFloat(-20, 20),THREE.MathUtils.randFloat(-20, 20),20);
+				VAX.scene.add(c);
+			}
+
+			for (let i = 0; i < 100; i++) {
+				var c=new THREE.Mesh(geometry,new THREE.MeshPhongMaterial({
+					color: new THREE.Color(Math.random(), Math.random(), Math.random()),
+					shininess: 50
+				}));
+				c.position.set(THREE.MathUtils.randFloat(-20, 20),THREE.MathUtils.randFloat(-20, 20),-20);
+				VAX.scene.add(c);
+			}
+
+			for (let i = 0; i < 100; i++) {
+				var c=new THREE.Mesh(geometry,new THREE.MeshPhongMaterial({
+					color: new THREE.Color(Math.random(), Math.random(), Math.random()),
+					shininess: 50
+				}));
+				c.position.set(THREE.MathUtils.randFloat(-20, 20),20,THREE.MathUtils.randFloat(-20, 20));
+				VAX.scene.add(c);
+			}
+
+			for (let i = 0; i < 100; i++) {
+				var c=new THREE.Mesh(geometry,new THREE.MeshPhongMaterial({
+					color: new THREE.Color(Math.random(), Math.random(), Math.random()),
+					shininess: 50
+				}));
+				c.position.set(THREE.MathUtils.randFloat(-20, 20),-20,THREE.MathUtils.randFloat(-20, 20));
+				VAX.scene.add(c);
+			}
+
+			for (let i = 0; i < 100; i++) {
+				var c=new THREE.Mesh(geometry,new THREE.MeshPhongMaterial({
+					color: new THREE.Color(Math.random(), Math.random(), Math.random()),
+					shininess: 50
+				}));
+				c.position.set(20,THREE.MathUtils.randFloat(-20, 20),THREE.MathUtils.randFloat(-20, 20));
+				VAX.scene.add(c);
+			}
+
+			for (let i = 0; i < 100; i++) {
+				var c=new THREE.Mesh(geometry,new THREE.MeshPhongMaterial({
+					color: new THREE.Color(Math.random(), Math.random(), Math.random()),
+					shininess: 50
+				}));
+				c.position.set(-20,THREE.MathUtils.randFloat(-20, 20),THREE.MathUtils.randFloat(-20, 20));
+				VAX.scene.add(c);
+			}
+
+
+
+
+			// слушаме за събитието на ориентацията на устройство
+			window.addEventListener("deviceorientation", deviceOrientation, true);
+
+
+			function deviceOrientation(event) {
+
+				// при Landscape Left емулаторът дава:
+				// alpha ≈ 90°, beta ≈ 0°, gamma ≈ -90° в неутрална поза
+				// ще използваме само beta (наклон) и gamma (ляво/дясно)
+
+				const beta  = THREE.MathUtils.degToRad(event.beta  || 0);  // наклон напред/назад
+				const alpha = THREE.MathUtils.degToRad(event.alpha || 0);  // наклон наляво/надясно
+
+				// pitch: нагоре/надолу -> от beta
+				var pitch = beta;
+
+				const eps = 0.01; // малко отклонение от 90°
+				pitch = THREE.MathUtils.clamp(
+					pitch,
+					-Math.PI / 2 + eps,
+					+Math.PI / 2 - eps
+				);
+
+				// yaw: наляво/надясно -> от gamma
+				// при gamma = -90° (неутрално в Landscape Left) искаме yaw = 0
+				// => yaw = -gamma - 90°
+				const yaw = alpha - Math.PI / 2;
+
+				// roll не ни трябва, оставяме 0
+				VAX.camera.rotation.set(pitch, yaw, 0, "YXZ");
+			}
+
+
+			
+		</script>
+	</body>
+</html>
+
+
