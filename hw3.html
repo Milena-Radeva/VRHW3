@@ -93,44 +93,53 @@
 
 			window.addEventListener("deviceorientation", onDO, true);
 
-let yaw0 = null;     // офсет за "напред"
-let pitch0 = null;   // офсет за "хоризонт"
-let lastYaw = 0;
-let lastPitch = 0;
-
-const eps = 0.01;
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const degToRad = THREE.MathUtils.degToRad;
+const clamp = THREE.MathUtils.clamp;
 
-// ако искаш бутон "центрирай", просто извикай calibrate = true
+let yaw = 0;           // натрупан yaw (радиани) -> може да расте безкрайно
+let pitch = 0;
+
+let prevAlpha = null;  // предишен alpha (радиани)
+
+let pitch0 = null;     // калибрация за pitch
 let calibrate = true;
 
-function onDO(e) {
-  // alpha: 0..360 (завъртане около вертикалната ос) -> yaw
-  // beta: -180..180 (наклон напред/назад) -> pitch
-  const yawRaw = degToRad(e.alpha ?? 0);
-  const pitchRaw = degToRad(e.gamma ?? 0);
+function wrapPi(a) {
+  // нормализира ъгъл към [-PI, PI]
+  a = (a + Math.PI) % (2 * Math.PI);
+  if (a < 0) a += 2 * Math.PI;
+  return a - Math.PI;
+}
 
-  if (calibrate || yaw0 === null) {
-    yaw0 = yawRaw;
-    pitch0 = pitchRaw;
+function onDO(e) {
+  if (e.alpha == null || e.beta == null) return;
+
+  const alpha = degToRad(e.alpha); // 0..2PI, но ще wrap-ва
+  const beta  = degToRad(e.beta);
+
+  // 1) калибрация (само за pitch; yaw ще е относителен чрез натрупване)
+  if (calibrate || pitch0 === null) {
+    pitch0 = beta;
+    yaw = 0;
+    prevAlpha = alpha;
     calibrate = false;
   }
 
-  // относителни ъгли спрямо неутралното положение
-  let yaw = yawRaw - yaw0;
-  let pitch = -(pitchRaw - pitch0);
+  // 2) yaw: натрупваме delta по най-късия път (fix за 0/360 прескачане)
+  const dAlpha = wrapPi(alpha - prevAlpha); // винаги малка стъпка
+  prevAlpha = alpha;
+  yaw += dAlpha;
 
-  // ограничаваме pitch
-  pitch = clamp(pitch, -Math.PI/2 + eps, Math.PI/2 - eps);
+  // ако искаш да обърнеш посоката ляво/дясно:
+  // yaw -= dAlpha; (вместо yaw += dAlpha)
 
-  // smoothing
-  const smoothing = 0.2;
-  lastYaw += (yaw - lastYaw) * smoothing;
-  lastPitch += (pitch - lastPitch) * smoothing;
+  // 3) pitch: относителен спрямо неутрално, с clamp
+  const eps = 0.01;
+  pitch = clamp(-(beta - pitch0), -Math.PI/2 + eps, Math.PI/2 - eps);
 
+  // 4) apply към камерата (Euler-only)
   VAX.camera.rotation.order = "YXZ";
-  VAX.camera.rotation.set(lastPitch, lastYaw, 0);
+  VAX.camera.rotation.set(pitch, yaw, 0);
 }
 
 			
