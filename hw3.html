@@ -91,38 +91,47 @@
 
 
 
-			// слушаме за събитието на ориентацията на устройство
-			window.addEventListener("deviceorientation", deviceOrientation, true);
+			window.addEventListener("deviceorientation", onDO, true);
 
+let yaw0 = null;     // офсет за "напред"
+let pitch0 = null;   // офсет за "хоризонт"
+let lastYaw = 0;
+let lastPitch = 0;
 
-			function deviceOrientation(event) {
+const eps = 0.01;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const degToRad = THREE.MathUtils.degToRad;
 
-				// при Landscape Left емулаторът дава:
-				// alpha ≈ 90°, beta ≈ 0°, gamma ≈ -90° в неутрална поза
-				// ще използваме само beta (наклон) и gamma (ляво/дясно)
+// ако искаш бутон "центрирай", просто извикай calibrate = true
+let calibrate = true;
 
-				const beta  = THREE.MathUtils.degToRad(event.beta  || 0);  // наклон напред/назад
-				const alpha = THREE.MathUtils.degToRad(event.alpha || 0);  // наклон наляво/надясно
+function onDO(e) {
+  // alpha: 0..360 (завъртане около вертикалната ос) -> yaw
+  // beta: -180..180 (наклон напред/назад) -> pitch
+  const yawRaw = degToRad(e.alpha ?? 0);
+  const pitchRaw = degToRad(e.gamma ?? 0);
 
-				// pitch: нагоре/надолу -> от beta
-				var pitch = beta;
+  if (calibrate || yaw0 === null) {
+    yaw0 = yawRaw;
+    pitch0 = pitchRaw;
+    calibrate = false;
+  }
 
-				const eps = 0.01; // малко отклонение от 90°
-				pitch = THREE.MathUtils.clamp(
-					pitch,
-					-Math.PI / 2 + eps,
-					+Math.PI / 2 - eps
-				);
+  // относителни ъгли спрямо неутралното положение
+  let yaw = yawRaw - yaw0;
+  let pitch = pitchRaw - pitch0;
 
-				// yaw: наляво/надясно -> от gamma
-				// при gamma = -90° (неутрално в Landscape Left) искаме yaw = 0
-				// => yaw = -gamma - 90°
-				const yaw = alpha - Math.PI / 2;
+  // ограничаваме pitch
+  pitch = clamp(pitch, -Math.PI/2 + eps, Math.PI/2 - eps);
 
-				// roll не ни трябва, оставяме 0
-				VAX.camera.rotation.set(pitch, yaw, 0, "YXZ");
-			}
+  // smoothing
+  const smoothing = 0.2;
+  lastYaw += (yaw - lastYaw) * smoothing;
+  lastPitch += (pitch - lastPitch) * smoothing;
 
+  VAX.camera.rotation.order = "YXZ";
+  VAX.camera.rotation.set(lastPitch, lastYaw, 0);
+}
 
 			
 		</script>
