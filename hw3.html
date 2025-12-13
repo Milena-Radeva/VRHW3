@@ -92,57 +92,73 @@
 
 
 			window.addEventListener("deviceorientation", onDO, true);
+window.addEventListener("orientationchange", () => {
+  screenAngle = (screen.orientation?.angle ?? window.orientation ?? 0) * Math.PI / 180;
+}, true);
+
+let screenAngle = (screen.orientation?.angle ?? window.orientation ?? 0) * Math.PI / 180;
 
 const degToRad = THREE.MathUtils.degToRad;
 const clamp = THREE.MathUtils.clamp;
 
-let yaw = 0;           // натрупан yaw (радиани) -> може да расте безкрайно
+let yaw = 0;            // натрупан yaw (радиани) -> 360 без прескачане
 let pitch = 0;
 
-let prevAlpha = null;  // предишен alpha (радиани)
-
-let pitch0 = null;     // калибрация за pitch
+let prevAlpha = null;   // предишен alpha (радиани)
+let pitch0 = null;
 let calibrate = true;
 
 function wrapPi(a) {
-  // нормализира ъгъл към [-PI, PI]
   a = (a + Math.PI) % (2 * Math.PI);
   if (a < 0) a += 2 * Math.PI;
   return a - Math.PI;
 }
 
 function onDO(e) {
-  if (e.alpha == null || e.beta == null) return;
+  if (e.alpha == null || e.beta == null || e.gamma == null) return;
 
-  const alpha = degToRad(e.alpha); // 0..2PI, но ще wrap-ва
+  // alpha/beta/gamma идват в градуси
+  const alpha = degToRad(e.alpha);
   const beta  = degToRad(e.beta);
+  const gamma = degToRad(e.gamma);
 
-  // 1) калибрация (само за pitch; yaw ще е относителен чрез натрупване)
-  if (calibrate || pitch0 === null) {
-    pitch0 = beta;
+  // --- Landscape pitch избор (по-естествено) ---
+  // В landscape често pitch е по-стабилен от gamma, не от beta.
+  // Ако ти е обърнат нагоре/надолу, смени знака тук.
+  const pitchRaw = gamma;
+
+  // --- yaw от alpha, но коригиран със screen orientation ---
+  // Това е важната част за landscape:
+  const alphaCorrected = alpha - screenAngle;
+
+  if (calibrate || prevAlpha === null) {
     yaw = 0;
-    prevAlpha = alpha;
+    prevAlpha = alphaCorrected;
+    pitch0 = pitchRaw;
     calibrate = false;
   }
 
-  // 2) yaw: натрупваме delta по най-късия път (fix за 0/360 прескачане)
-  const dAlpha = wrapPi(alpha - prevAlpha); // винаги малка стъпка
-  prevAlpha = alpha;
-  yaw += dAlpha;
+  // unwrap за 360°
+  const dAlpha = wrapPi(alphaCorrected - prevAlpha);
+  prevAlpha = alphaCorrected;
 
-  // ако искаш да обърнеш посоката ляво/дясно:
-  // yaw -= dAlpha; (вместо yaw += dAlpha)
+  yaw += dAlpha;  // ако ляво/дясно е обърнато: yaw -= dAlpha;
 
-  // 3) pitch: относителен спрямо неутрално, с clamp
+  // pitch (clamp)
   const eps = 0.01;
-  pitch = clamp(-(beta - pitch0), -Math.PI/2 + eps, Math.PI/2 - eps);
+  pitch = clamp(pitchRaw - pitch0, -Math.PI/2 + eps, Math.PI/2 - eps);
+  // ако нагоре/надолу е обърнато: pitch = -pitch;
 
-  // 4) apply към камерата (Euler-only)
-  VAX.camera.rotation.order = "YXZ";
-  VAX.camera.rotation.set(pitch, yaw, 0);
+  // по желание smoothing
+  const smoothing = 0.25;
+  const cam = VAX.camera;
+  cam.rotation.order = "YXZ";
+  cam.rotation.x += (pitch - cam.rotation.x) * smoothing;
+  cam.rotation.y += (yaw   - cam.rotation.y) * smoothing;
+  cam.rotation.z = 0;
 }
 
-			
+
 		</script>
 	</body>
 </html>
