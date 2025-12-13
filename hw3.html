@@ -119,7 +119,7 @@ function onDO(e) {
 
   // относителни ъгли спрямо неутралното положение
   let yaw = yawRaw - yaw0;
-  let pitch = pitchRaw - pitch0;
+  let pitch = -(pitchRaw - pitch0);
 
   // ограничаваме pitch
   pitch = clamp(pitch, -Math.PI/2 + eps, Math.PI/2 - eps);
