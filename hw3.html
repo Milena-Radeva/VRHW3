@@ -142,7 +142,7 @@ function onDO(e) {
   const dAlpha = wrapPi(alphaCorrected - prevAlpha);
   prevAlpha = alphaCorrected;
 
-  yaw += (INVERT_YAW ? -dAlpha : dAlpha);
+  yaw += (INVERT_YAW ? dAlpha : -dAlpha);
 
   // --- PITCH (delta integrate от tiltX) ---
   const ca = Math.cos(screenAngle);
