@@ -94,69 +94,83 @@
 			window.addEventListener("deviceorientation", onDO, true);
 window.addEventListener("orientationchange", () => {
   screenAngle = (screen.orientation?.angle ?? window.orientation ?? 0) * Math.PI / 180;
+
+  // reset на интеграциите при смяна на ориентация (иначе скача)
+  prevAlpha = null;
+  prevPitchRaw = null;
 }, true);
 
 let screenAngle = (screen.orientation?.angle ?? window.orientation ?? 0) * Math.PI / 180;
 
-const degToRad = THREE.MathUtils.degToRad;
-const clamp = THREE.MathUtils.clamp;
-
-let yaw = 0;            // натрупан yaw (радиани) -> 360 без прескачане
-let pitch = 0;
-
-let prevAlpha = null;   // предишен alpha (радиани)
-let pitch0 = null;
-let calibrate = true;
-
-function wrapPi(a) {
-  a = (a + Math.PI) % (2 * Math.PI);
-  if (a < 0) a += 2 * Math.PI;
+function degToRad(d){ return d*Math.PI/180; }
+function clamp(x,a,b){ return Math.max(a, Math.min(b,x)); }
+function wrapPi(a){
+  a = (a + Math.PI) % (2*Math.PI);
+  if (a < 0) a += 2*Math.PI;
   return a - Math.PI;
 }
+
+// --- състояние ---
+let yaw = Math.PI / 2;   // старт: гледа към дясната стена (+X)
+let pitch = 0;
+
+let prevAlpha = null;
+let prevPitchRaw = null;
+
+// задай веднъж камерата (по желание)
+VAX.camera.rotation.order = "YXZ";
+VAX.camera.rotation.set(0, yaw, 0);
 
 function onDO(e) {
   if (e.alpha == null || e.beta == null || e.gamma == null) return;
 
-  // alpha/beta/gamma идват в градуси
   const alpha = degToRad(e.alpha);
   const beta  = degToRad(e.beta);
   const gamma = degToRad(e.gamma);
 
-  // --- Landscape pitch избор (по-естествено) ---
-  // В landscape често pitch е по-стабилен от gamma, не от beta.
-  // Ако ти е обърнат нагоре/надолу, смени знака тук.
-  const pitchRaw = gamma;
+  const PHONE_FACING_USER = true;
+  const INVERT_YAW = true;
 
-  // --- yaw от alpha, но коригиран със screen orientation ---
-  // Това е важната част за landscape:
-  const alphaCorrected = alpha - screenAngle;
+  const cam = VAX.camera;
+  cam.rotation.order = "YXZ";
 
-  if (calibrate || prevAlpha === null) {
-    yaw = 0;
-    prevAlpha = alphaCorrected;
-    pitch0 = pitchRaw;
-    calibrate = false;
-  }
+  // --- YAW (delta integrate от alpha) ---
+  let alphaCorrected = alpha - screenAngle;
+  if (PHONE_FACING_USER) alphaCorrected += Math.PI;
 
-  // unwrap за 360°
+  if (prevAlpha === null) prevAlpha = alphaCorrected;
   const dAlpha = wrapPi(alphaCorrected - prevAlpha);
   prevAlpha = alphaCorrected;
 
-  yaw += dAlpha;  // ако ляво/дясно е обърнато: yaw -= dAlpha;
+  yaw += (INVERT_YAW ? -dAlpha : dAlpha);
 
-  // pitch (clamp)
-  const eps = 0.01;
-  pitch = clamp(pitchRaw - pitch0, -Math.PI/2 + eps, Math.PI/2 - eps);
-  // ако нагоре/надолу е обърнато: pitch = -pitch;
+  // --- PITCH (delta integrate от tiltX) ---
+  const ca = Math.cos(screenAngle);
+  const sa = Math.sin(screenAngle);
 
-  // по желание smoothing
-  const smoothing = 0.25;
-  const cam = VAX.camera;
-  cam.rotation.order = "YXZ";
-  cam.rotation.x += (pitch - cam.rotation.x) * smoothing;
-  cam.rotation.y += (yaw   - cam.rotation.y) * smoothing;
-  cam.rotation.z = 0;
+  const tiltX = beta * ca + gamma * sa;
+
+  // селфи: обръщаме pitch
+  const pitchRaw = -tiltX;
+
+  if (prevPitchRaw === null) prevPitchRaw = pitchRaw;
+  const dPitch = wrapPi(pitchRaw - prevPitchRaw);
+  prevPitchRaw = pitchRaw;
+
+  pitch += dPitch;
+
+  // VR: позволи почти до 90° (ако искаш повече, кажи)
+  const limit = Math.PI * 0.999; // ~88°
+  pitch = clamp(pitch, -limit, limit);
+
+  // --- apply + smoothing ---
+  const smoothing = 0.10;
+  cam.rotation.x += (pitch - cam.rotation.x) * smoothing; // pitch е X
+  cam.rotation.y += (yaw   - cam.rotation.y) * smoothing; // yaw е Y
+  cam.rotation.z = 0;                                    // без roll
 }
+
+
 
 
 		</script>
