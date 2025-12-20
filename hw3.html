@@ -166,7 +166,7 @@ function onDO(e) {
   const halfPi = Math.PI / 2;
 
   // ако мине над +90°
-  while (pitchEff > halfPi) {
+  /*while (pitchEff > halfPi) {
     pitchEff = Math.PI - pitchEff; // огледално връщане
     yawEff += Math.PI;             // завъртане 180° по yaw
   }
@@ -175,7 +175,7 @@ function onDO(e) {
   while (pitchEff < -halfPi) {
     pitchEff = -Math.PI - pitchEff;
     yawEff += Math.PI;
-  }
+  }*/
 
   // нормализирай yaw до [-pi, pi] (360)
   yawEff = wrapPi(yawEff);
