@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html>
+	<head>
+		<title>Домашно 3 - Без прескачания</title>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
+		
+		<script type="importmap">
+		  {
+			"imports": {
+			  "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+			  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/",
+			  "vax": "https://boytchev.github.io/CourseVAX/lib/vax.js"
+			}
+		  }
+		</script>
+	</head>
+	
+	<body>
+		<script type="module">
+		
+			import * as THREE from "three";
+			import * as VAX from "vax";
+
+			VAX.init();
+
+			VAX.scene.background = new THREE.Color('white');
+
+			VAX.camera.position.set(0, 0, 0);
+			VAX.camera.lookAt(new THREE.Vector3(0, 0, 50));
+			VAX.light.position.set(0,0,0);
+
+			var geometry= new THREE.ConeGeometry(1.5,4,16,1);
+
+			// Създаване на конуси по стените
+			for (let i = 0; i < 100; i++) {
+				var c=new THREE.Mesh(geometry,new THREE.MeshPhongMaterial({
+					color: new THREE.Color(Math.random(), Math.random(), Math.random()),
+					shininess: 50
+				}));
+				c.position.set(THREE.MathUtils.randFloat(-20, 20),THREE.MathUtils.randFloat(-20, 20),20);
+				VAX.scene.add(c);
+			}
+
+			for (let i = 0; i < 100; i++) {
+				var c=new THREE.Mesh(geometry,new THREE.MeshPhongMaterial({
+					color: new THREE.Color(Math.random(), Math.random(), Math.random()),
+					shininess: 50
+				}));
+				c.position.set(THREE.MathUtils.randFloat(-20, 20),THREE.MathUtils.randFloat(-20, 20),-20);
+				VAX.scene.add(c);
+			}
+
+			for (let i = 0; i < 100; i++) {
+				var c=new THREE.Mesh(geometry,new THREE.MeshPhongMaterial({
+					color: new THREE.Color(Math.random(), Math.random(), Math.random()),
+					shininess: 50
+				}));
+				c.position.set(THREE.MathUtils.randFloat(-20, 20),20,THREE.MathUtils.randFloat(-20, 20));
+				VAX.scene.add(c);
+			}
+
+			for (let i = 0; i < 100; i++) {
+				var c=new THREE.Mesh(geometry,new THREE.MeshPhongMaterial({
+					color: new THREE.Color(Math.random(), Math.random(), Math.random()),
+					shininess: 50
+				}));
+				c.position.set(THREE.MathUtils.randFloat(-20, 20),-20,THREE.MathUtils.randFloat(-20, 20));
+				VAX.scene.add(c);
+			}
+
+			for (let i = 0; i < 100; i++) {
+				var c=new THREE.Mesh(geometry,new THREE.MeshPhongMaterial({
+					color: new THREE.Color(Math.random(), Math.random(), Math.random()),
+					shininess: 50
+				}));
+				c.position.set(20,THREE.MathUtils.randFloat(-20, 20),THREE.MathUtils.randFloat(-20, 20));
+				VAX.scene.add(c);
+			}
+
+			for (let i = 0; i < 100; i++) {
+				var c=new THREE.Mesh(geometry,new THREE.MeshPhongMaterial({
+					color: new THREE.Color(Math.random(), Math.random(), Math.random()),
+					shininess: 50
+				}));
+				c.position.set(-20,THREE.MathUtils.randFloat(-20, 20),THREE.MathUtils.randFloat(-20, 20));
+				VAX.scene.add(c);
+			}
+
+			// Помощни функции
+			function degToRad(d) { return d * Math.PI / 180; }
+			function wrapPi(angle) {
+				angle = angle % (2 * Math.PI);
+				if (angle > Math.PI) angle -= 2 * Math.PI;
+				if (angle < -Math.PI) angle += 2 * Math.PI;
+				return angle;
+			}
+
+			// Състояние за ориентация
+			let isCalibrated = false;
+			let initialAlpha = 0;
+			let lastAlpha = 0;
+			let lastBeta = 0;
+			let lastGamma = 0;
+			
+			// Текущи ъгли на камерата
+			let currentYaw = 0;    // хоризонтално въртене
+			let currentPitch = 0;  // вертикален наклон
+			let currentRoll = 0;   // крен
+
+			// Начална ориентация на камерата (гледа към +Z стена)
+			VAX.camera.rotation.order = "YXZ";
+			VAX.camera.rotation.set(0, 0, 0);
+
+			// Обработка на deviceorientation
+			window.addEventListener("deviceorientation", onDeviceOrientation, true);
+
+			function onDeviceOrientation(event) {
+				if (event.alpha === null || event.beta === null || event.gamma === null) return;
+
+				// Калибриране при първо извикване
+				if (!isCalibrated) {
+					initialAlpha = event.alpha;
+					isCalibrated = true;
+					lastAlpha = event.alpha;
+					lastBeta = event.beta;
+					lastGamma = event.gamma;
+					return;
+				}
+
+				// Вземане на текущите стойности
+				const alpha = event.alpha;
+				const beta = event.beta;
+				const gamma = event.gamma;
+
+				// Изчисляване на делта стойности
+				let deltaAlpha = alpha - lastAlpha;
+				let deltaBeta = beta - lastBeta;
+				let deltaGamma = gamma - lastGamma;
+
+				// Корекция на делта за алфа (преминаване през 0/360)
+				if (Math.abs(deltaAlpha) > 180) {
+					if (deltaAlpha > 0) deltaAlpha -= 360;
+					else deltaAlpha += 360;
+				}
+
+				// Обновяване на последните стойности
+				lastAlpha = alpha;
+				lastBeta = beta;
+				lastGamma = gamma;
+
+				// Преобразуване в радиани
+				const deltaYaw = degToRad(deltaAlpha);
+				const deltaPitch = degToRad(deltaBeta);
+				const deltaRoll = degToRad(deltaGamma);
+
+				// Приложение на делта стойностите
+				// За landscape със селфи камера в лявата ръка:
+				// - Завъртане на устройството наляво/надясно = Yaw (въртене около Y)
+				// - Накланяне напред/назад = Pitch (въртене около X)
+				// - Накланяне наляво/надясно = Roll (въртене около Z)
+
+				// Корекция за landscape със селфи камера
+				// При селфи, движението е огледално
+				currentYaw -= deltaYaw; // минус за естествено движение
+				currentPitch += deltaPitch;
+				currentRoll += deltaRoll;
+
+				// Ограничаване на pitch да не надхвърля вертикалните полюси
+				currentPitch = Math.max(-Math.PI/2 + 0.01, Math.min(Math.PI/2 - 0.01, currentPitch));
+
+				// Нормализиране на yaw
+				currentYaw = wrapPi(currentYaw);
+
+				// Прилагане на ротацията
+				VAX.camera.rotation.x = currentPitch;
+				VAX.camera.rotation.y = currentYaw;
+				VAX.camera.rotation.z = currentRoll;
+
+				// Допълнителна корекция за landscape orientation
+				// При landscape, добавяме 90 градуса за правилна начална ориентация
+				VAX.camera.rotation.y += Math.PI/2;
+			}
+
+			// Обработка на orientationchange
+			window.addEventListener("orientationchange", () => {
+				// При смяна на ориентация, нулираме калибрацията
+				isCalibrated = false;
+				currentYaw = 0;
+				currentPitch = 0;
+				currentRoll = 0;
+			}, true);
+
+		</script>
+	</body>
+</html>
