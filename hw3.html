@@ -110,16 +110,13 @@ function wrapPi(a){
   return a - Math.PI;
 }
 
-// --- състояние ---
-let yaw = Math.PI / 2;   // старт: гледа към дясната стена (+X)
-let pitch = 0;
+// globals
+let yaw = Math.PI / 2;     // старт към дясна стена (+X) ако искаш
+let pitchAcc = 0;          // натрупан pitch (може да расте безкрайно)
 
 let prevAlpha = null;
 let prevPitchRaw = null;
-
-// задай веднъж камерата (по желание)
-VAX.camera.rotation.order = "YXZ";
-VAX.camera.rotation.set(0, yaw, 0);
+VAX.camera.rotation.set(0,Math.PI/2,0);
 
 function onDO(e) {
   if (e.alpha == null || e.beta == null || e.gamma == null) return;
@@ -134,7 +131,7 @@ function onDO(e) {
   const cam = VAX.camera;
   cam.rotation.order = "YXZ";
 
-  // --- YAW (delta integrate от alpha) ---
+  // ---------- YAW (360) ----------
   let alphaCorrected = alpha - screenAngle;
   if (PHONE_FACING_USER) alphaCorrected += Math.PI;
 
@@ -142,31 +139,52 @@ function onDO(e) {
   const dAlpha = wrapPi(alphaCorrected - prevAlpha);
   prevAlpha = alphaCorrected;
 
-  yaw += (INVERT_YAW ? dAlpha : -dAlpha);
+  yaw += (INVERT_YAW ? -dAlpha : dAlpha);
 
-  // --- PITCH (delta integrate от tiltX) ---
+  // ---------- PITCH input (delta integrate) ----------
   const ca = Math.cos(screenAngle);
   const sa = Math.sin(screenAngle);
 
+  // за твоя хват (селфи + landscape) tiltX работи най-добре
   const tiltX = beta * ca + gamma * sa;
 
-  // селфи: обръщаме pitch
+  // селфи: обръщаме знака
   const pitchRaw = -tiltX;
 
   if (prevPitchRaw === null) prevPitchRaw = pitchRaw;
   const dPitch = wrapPi(pitchRaw - prevPitchRaw);
   prevPitchRaw = pitchRaw;
 
-  pitch += dPitch;
+  pitchAcc += dPitch; // натрупва се без лимит
 
-  // VR: позволи почти до 90° (ако искаш повече, кажи)
-  pitch = wrapPi(pitch);
+  // ---------- “Upright 360 vertical” mapping ----------
+  // държим ефективния pitch в [-90°, +90°], но когато "прескочи",
+  // обръщаме yaw с 180° така че хоризонтът да остане изправен.
+  let pitchEff = pitchAcc;
+  let yawEff   = yaw;
 
-  // --- apply + smoothing ---
-  const smoothing = 0.10;
-  cam.rotation.x += (pitch - cam.rotation.x) * smoothing; // pitch е X
-  cam.rotation.y += (yaw   - cam.rotation.y) * smoothing; // yaw е Y
-  cam.rotation.z = 0;                                    // без roll
+  const halfPi = Math.PI / 2;
+
+  // ако мине над +90°
+  while (pitchEff > halfPi) {
+    pitchEff = Math.PI - pitchEff; // огледално връщане
+    yawEff += Math.PI;             // завъртане 180° по yaw
+  }
+
+  // ако мине под -90°
+  while (pitchEff < -halfPi) {
+    pitchEff = -Math.PI - pitchEff;
+    yawEff += Math.PI;
+  }
+
+  // нормализирай yaw до [-pi, pi] (360)
+  yawEff = wrapPi(yawEff);
+
+  // ---------- apply (horizon always level) ----------
+  const smoothing = 0.18;
+  cam.rotation.x += (pitchEff - cam.rotation.x) * smoothing;
+  cam.rotation.y += (yawEff   - cam.rotation.y) * smoothing;
+  cam.rotation.z = 0; // хоризонтът винаги хоризонтален
 }
 
 
