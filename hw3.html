@@ -160,8 +160,7 @@ function onDO(e) {
   pitch += dPitch;
 
   // VR: позволи почти до 90° (ако искаш повече, кажи)
-  const limit = Math.PI * 0.999; // ~88°
-  pitch = clamp(pitch, -limit, limit);
+  pitch = wrapPi(pitch);
 
   // --- apply + smoothing ---
   const smoothing = 0.10;
