@@ -94,8 +94,8 @@
 			window.addEventListener("deviceorientation", onDO, true);
 			window.addEventListener("orientationchange", () => {
 			  screenAngle = (screen.orientation?.angle ?? window.orientation ?? 0) * Math.PI / 180;
-			  prevAlpha = null;
-			  prevPitchRaw = null;
+			 prevAlphaCorr = null;
+			 prevPitchRaw = null;
 			  prevYawRaw = null;
 			}, true);
 
@@ -116,48 +116,56 @@
 			VAX.camera.rotation.set(0,Math.PI/2,0);
 			const PITCH_OFFSET = -Math.PI / 2;
 			let prevYawRaw = null;
+			let prevAlphaCorr = null;
 			
 			function onDO(e) {
   if (e.alpha == null || e.beta == null || e.gamma == null) return;
 
+  const alpha = degToRad(e.alpha);
   const beta  = degToRad(e.beta);
   const gamma = degToRad(e.gamma);
 
   const cam = VAX.camera;
   cam.rotation.order = "YXZ";
 
-  // първо ca/sa!
   const ca = Math.cos(screenAngle);
   const sa = Math.sin(screenAngle);
 
-  // screen-space оси
-  const tiltX =  beta * ca + gamma * sa;
-  const tiltY = -beta * sa + gamma * ca;
-
-  // ---- YAW от tiltY (по-стабилно в крайни pitch) ----
-  // ако ляво/дясно е обратно: смени yawRaw = -tiltY
-  const yawRaw = tiltY;
-
-  if (prevYawRaw === null) prevYawRaw = yawRaw;
-  let dYaw = wrapPi(yawRaw - prevYawRaw);
-  prevYawRaw = yawRaw;
-
-  yaw += dYaw;
-
-  // ---- PITCH от tiltX ----
-  const pitchRaw = -tiltX; // ако е обратно: pitchRaw = tiltX
+  // pitch от tiltX (стабилно)
+  const tiltX = beta * ca + gamma * sa;
+  const pitchRaw = -tiltX;
 
   if (prevPitchRaw === null) prevPitchRaw = pitchRaw;
-  let dPitch = wrapPi(pitchRaw - prevPitchRaw);
+  const dPitch = wrapPi(pitchRaw - prevPitchRaw);
   prevPitchRaw = pitchRaw;
 
   pitchAcc += dPitch;
 
-  // ---- 360 + offset (вертикално "стена към потребителя") ----
+  // --- yaw от alpha (единственото, което дава истинско ляво/дясно) ---
+  // корекция със screenAngle
+  let alphaCorr = alpha - screenAngle;
+
+  // ако държиш телефона с екран към теб (селфи) и yaw е обратно:
+  // alphaCorr += Math.PI;  // включи само ако ти е нужно
+
+  if (prevAlphaCorr === null) prevAlphaCorr = alphaCorr;
+  let dYaw = wrapPi(alphaCorr - prevAlphaCorr);
+  prevAlphaCorr = alphaCorr;
+
+  // --- стабилизация: близо до крайни pitch, alpha става шумен ---
+  // измерваме колко сме близо до вертикалност чрез |pitchRaw|
+  const nearExtreme = Math.abs(pitchRaw) > degToRad(70); // 65..75°
+  if (nearExtreme) {
+    // силно изглаждане/затихване на yaw за да няма "прескачане"
+    dYaw *= 0.15;
+  }
+
+  yaw += dYaw;
+
+  // --- 360 + offset за твоята "неутрална поза" ---
   const pitchEff = wrapPi(pitchAcc + PITCH_OFFSET);
   const yawEff   = wrapPi(yaw);
 
-  // ---- apply ----
   const smoothing = 0.25;
   cam.rotation.x += (pitchEff - cam.rotation.x) * smoothing;
   cam.rotation.y += (yawEff   - cam.rotation.y) * smoothing;
@@ -166,10 +174,12 @@
 
 
 
+
 			function animate(){}
 		</script>
 	</body>
 </html>
+
 
 
 
