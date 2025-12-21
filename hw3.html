@@ -113,6 +113,7 @@
 			let prevAlpha = null;
 			let prevPitchRaw = null;
 			VAX.camera.rotation.set(0,Math.PI/2,0);
+			const PITCH_OFFSET = -Math.PI / 2;
 			
 			function onDO(e) {
   if (e.alpha == null || e.beta == null || e.gamma == null) return;
@@ -149,7 +150,7 @@
   pitchAcc += dPitch;
 
   // --- PURE 360 ---
-  const pitchEff = wrapPi(pitchAcc);
+ const pitchEff = wrapPi(pitchAcc + PITCH_OFFSET);
   const yawEff   = wrapPi(yaw);
 
   // --- APPLY ---
@@ -164,6 +165,7 @@
 		</script>
 	</body>
 </html>
+
 
 
 
