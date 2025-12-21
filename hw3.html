@@ -151,11 +151,11 @@
 			  const extra = degToRad(12);        
 			  const halfPi = Math.PI / 2 + extra; 
 			  while (pitchEff > halfPi) {
-			    pitchEff = Math.PI - pitchEff; 
+			    pitchEff = -Math.PI - pitchEff; 
 			    yawEff += Math.PI;
 			  }
 			  while (pitchEff < -halfPi) {
-			    pitchEff = -Math.PI - pitchEff;
+			    pitchEff = Math.PI - pitchEff;
 			    yawEff += Math.PI;
 			  }
 			
@@ -170,6 +170,7 @@
 		</script>
 	</body>
 </html>
+
 
 
 
