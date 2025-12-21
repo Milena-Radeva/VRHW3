@@ -126,7 +126,7 @@ function onDO(e) {
   const gamma = degToRad(e.gamma);
 
   const PHONE_FACING_USER = true;
-  const INVERT_YAW = false;
+  const INVERT_YAW = true;
 
   const cam = VAX.camera;
   cam.rotation.order = "YXZ";
@@ -160,8 +160,22 @@ function onDO(e) {
   // ---------- “Upright 360 vertical” mapping ----------
   // държим ефективния pitch в [-90°, +90°], но когато "прескочи",
   // обръщаме yaw с 180° така че хоризонтът да остане изправен.
-  let pitchEff = wrapPi(pitchAcc); // ← това е 360° нагоре/надолу
-let yawEff   = wrapPi(yaw);
+  let pitchEff = pitchAcc;
+  let yawEff   = yaw;
+
+  const halfPi = Math.PI / 2;
+
+  // ако мине над +90°
+  while (pitchEff > halfPi) {
+    pitchEff = Math.PI - pitchEff; // огледално връщане
+    yawEff += Math.PI;             // завъртане 180° по yaw
+  }
+
+  // ако мине под -90°
+  while (pitchEff < -halfPi) {
+    pitchEff = -Math.PI - pitchEff;
+    yawEff += Math.PI;
+  }
 
   // нормализирай yaw до [-pi, pi] (360)
   yawEff = wrapPi(yawEff);
@@ -179,7 +193,5 @@ let yawEff   = wrapPi(yaw);
 		</script>
 	</body>
 </html>
-
-
 
 
