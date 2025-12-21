@@ -159,7 +159,7 @@
 			  }
 			
 			  yawEff = wrapPi(yawEff);
-			  const smoothing = 0.18;
+			  const smoothing = 0.25;
 			  cam.rotation.x += (pitchEff - cam.rotation.x) * smoothing;
 			  cam.rotation.y += (yawEff   - cam.rotation.y) * smoothing;
 			  cam.rotation.z = 0; 
@@ -169,6 +169,7 @@
 		</script>
 	</body>
 </html>
+
 
 
 
