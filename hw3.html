@@ -24,7 +24,7 @@
 			import * as THREE from "three";
 			import * as VAX from "vax";
 
-			VAX.init();
+			VAX.initParallax( animate,2);
 
 			VAX.scene.background = new THREE.Color('white');
 
@@ -122,8 +122,6 @@
 			  const gamma = degToRad(e.gamma);
 			
 			  const PHONE_FACING_USER = true;
-			  const INVERT_YAW = false;
-			
 			  const cam = VAX.camera;
 			  cam.rotation.order = "YXZ";
 			
@@ -134,7 +132,7 @@
 			  const dAlpha = wrapPi(alphaCorrected - prevAlpha);
 			  prevAlpha = alphaCorrected;
 			
-			  yaw += (INVERT_YAW ? -dAlpha : dAlpha);
+			  yaw +=  dAlpha;
 				
 			  const ca = Math.cos(screenAngle);
 			  const sa = Math.sin(screenAngle);
@@ -169,6 +167,7 @@
 		</script>
 	</body>
 </html>
+
 
 
 
