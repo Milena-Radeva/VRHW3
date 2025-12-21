@@ -115,65 +115,55 @@
 			VAX.camera.rotation.set(0,Math.PI/2,0);
 			
 			function onDO(e) {
-			  if (e.alpha == null || e.beta == null || e.gamma == null) return;
-			
-			  const alpha = degToRad(e.alpha);
-			  const beta  = degToRad(e.beta);
-			  const gamma = degToRad(e.gamma);
-			
-			  const PHONE_FACING_USER = true;
-			  const cam = VAX.camera;
-			  cam.rotation.order = "YXZ";
-			
-			  let alphaCorrected = alpha - screenAngle;
-			  if (PHONE_FACING_USER) alphaCorrected += Math.PI;
-			
-			  if (prevAlpha === null) prevAlpha = alphaCorrected;
-			  const dAlpha = wrapPi(alphaCorrected - prevAlpha);
-			  prevAlpha = alphaCorrected;
-			
-			  yaw +=  dAlpha;
-				
-			  const ca = Math.cos(screenAngle);
-			  const sa = Math.sin(screenAngle);
-			
-			  const tiltX = beta * ca + gamma * sa;
-			  const pitchRaw = -tiltX;
-			
-			  if (prevPitchRaw === null) prevPitchRaw = pitchRaw;
-			  const dPitch = wrapPi(pitchRaw - prevPitchRaw);
-			  prevPitchRaw = pitchRaw;
-			
-			  pitchAcc += dPitch; 
-			  let pitchEff = pitchAcc;
-			  let yawEff   = yaw;
-			
-			  const extra = degToRad(30);        
-			  const halfPi = Math.PI / 2 + extra; 
-			  while (pitchEff > halfPi) {
-			    pitchEff = Math.PI - pitchEff; 
-			    yawEff += Math.PI;
-			  }
-			  while (pitchEff < -halfPi) {
-			    pitchEff = -Math.PI - pitchEff;
-			    yawEff += Math.PI;
-			  }
-			
-			  yawEff = wrapPi(yawEff);
-			  const smoothing = 0.25;
-			  cam.rotation.x += (pitchEff - cam.rotation.x) * smoothing;
-			  cam.rotation.y += (yawEff   - cam.rotation.y) * smoothing;
-			  cam.rotation.z = 0; 
-			}
+  if (e.alpha == null || e.beta == null || e.gamma == null) return;
+
+  const alpha = degToRad(e.alpha);
+  const beta  = degToRad(e.beta);
+  const gamma = degToRad(e.gamma);
+
+  const PHONE_FACING_USER = true;
+  const cam = VAX.camera;
+  cam.rotation.order = "YXZ";
+
+  // --- YAW (360) ---
+  let alphaCorrected = alpha - screenAngle;
+  if (PHONE_FACING_USER) alphaCorrected += Math.PI;
+
+  if (prevAlpha === null) prevAlpha = alphaCorrected;
+  const dAlpha = wrapPi(alphaCorrected - prevAlpha);
+  prevAlpha = alphaCorrected;
+
+  yaw += dAlpha;
+
+  // --- PITCH (360) ---
+  const ca = Math.cos(screenAngle);
+  const sa = Math.sin(screenAngle);
+
+  const tiltX = beta * ca + gamma * sa;
+  const pitchRaw = -tiltX;
+
+  if (prevPitchRaw === null) prevPitchRaw = pitchRaw;
+  const dPitch = wrapPi(pitchRaw - prevPitchRaw);
+  prevPitchRaw = pitchRaw;
+
+  pitchAcc += dPitch;
+
+  // --- PURE 360 ---
+  const pitchEff = wrapPi(pitchAcc);
+  const yawEff   = wrapPi(yaw);
+
+  // --- APPLY ---
+  const smoothing = 0.25;
+  cam.rotation.x += (pitchEff - cam.rotation.x) * smoothing;
+  cam.rotation.y += (yawEff   - cam.rotation.y) * smoothing;
+  cam.rotation.z = 0;
+}
+
 
 			function animate(){}
 		</script>
 	</body>
 </html>
-
-
-
-
 
 
 
