@@ -1,0 +1,188 @@
+﻿<!DOCTYPE html>
+
+<html>
+	<head>
+		<title>Домашно 3</title>
+		<meta charset="utf-8">
+		
+		<meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
+		
+		<script type="importmap">
+		  {
+			"imports": {
+			  "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+			  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/",
+			  "vax": "https://boytchev.github.io/CourseVAX/lib/vax.js"
+			}
+		  }
+		</script>
+	</head>
+	
+	<body>
+		<script type="module">
+		
+		/*Домашното е разработено да работи с телефон, поставен в landscape ориентация, 
+		като камерата се намира отляво. Телефонът е разположен успоредно на стената, 
+		а екранът е обърнат към потребителя.*/
+		
+			import * as THREE from "three";
+			import * as VAX from "vax";
+
+			VAX.initParallax(animate,2);
+
+			VAX.scene.background = new THREE.Color('white');
+
+			VAX.camera.position.set(0, 0, 0);
+			VAX.camera.lookAt(new THREE.Vector3(0, 0, 50));
+			VAX.light.position.set(0,0,0);
+
+			var geometry= new THREE.ConeGeometry(1.5,4,16,1);
+
+			for (let i = 0; i < 100; i++) {
+				var c=new THREE.Mesh(geometry,new THREE.MeshPhongMaterial({
+					color: new THREE.Color(Math.random(), Math.random(), Math.random()),
+					shininess: 50
+				}));
+				c.position.set(THREE.MathUtils.randFloat(-20, 20),THREE.MathUtils.randFloat(-20, 20),20);
+				VAX.scene.add(c);
+			}
+
+			for (let i = 0; i < 100; i++) {
+				var c=new THREE.Mesh(geometry,new THREE.MeshPhongMaterial({
+					color: new THREE.Color(Math.random(), Math.random(), Math.random()),
+					shininess: 50
+				}));
+				c.position.set(THREE.MathUtils.randFloat(-20, 20),THREE.MathUtils.randFloat(-20, 20),-20);
+				VAX.scene.add(c);
+			}
+
+			for (let i = 0; i < 100; i++) {
+				var c=new THREE.Mesh(geometry,new THREE.MeshPhongMaterial({
+					color: new THREE.Color(Math.random(), Math.random(), Math.random()),
+					shininess: 50
+				}));
+				c.position.set(THREE.MathUtils.randFloat(-20, 20),20,THREE.MathUtils.randFloat(-20, 20));
+				VAX.scene.add(c);
+			}
+
+			for (let i = 0; i < 100; i++) {
+				var c=new THREE.Mesh(geometry,new THREE.MeshPhongMaterial({
+					color: new THREE.Color(Math.random(), Math.random(), Math.random()),
+					shininess: 50
+				}));
+				c.position.set(THREE.MathUtils.randFloat(-20, 20),-20,THREE.MathUtils.randFloat(-20, 20));
+				VAX.scene.add(c);
+			}
+
+			for (let i = 0; i < 100; i++) {
+				var c=new THREE.Mesh(geometry,new THREE.MeshPhongMaterial({
+					color: new THREE.Color(Math.random(), Math.random(), Math.random()),
+					shininess: 50
+				}));
+				c.position.set(20,THREE.MathUtils.randFloat(-20, 20),THREE.MathUtils.randFloat(-20, 20));
+				VAX.scene.add(c);
+			}
+
+			for (let i = 0; i < 100; i++) {
+				var c=new THREE.Mesh(geometry,new THREE.MeshPhongMaterial({
+					color: new THREE.Color(Math.random(), Math.random(), Math.random()),
+					shininess: 50
+				}));
+				c.position.set(-20,THREE.MathUtils.randFloat(-20, 20),THREE.MathUtils.randFloat(-20, 20));
+				VAX.scene.add(c);
+			}
+
+			window.addEventListener("deviceorientation", onDO, true);
+			window.addEventListener("orientationchange", () => {
+			  screenAngle = (screen.orientation?.angle ?? window.orientation ?? 0) * Math.PI / 180;
+			 prevAlphaCorr = null;
+  			prevPitchRaw = null;
+
+ 			 calibrated = false; 
+			}, true);
+
+			let screenAngle = (screen.orientation?.angle ?? window.orientation ?? 0) * Math.PI / 180;
+
+			function degToRad(d){ return d*Math.PI/180; }
+			
+			function clamp(x,a,b){ return Math.max(a, Math.min(b,x)); }
+			
+			function wrapPi(a){
+			  a = (a + Math.PI) % (2*Math.PI);
+			  if (a < 0) a += 2*Math.PI;
+			  return a - Math.PI;
+			}
+			
+			VAX.camera.rotation.set(0,Math.PI/2,0);
+			let yaw = 0; 
+			let pitchAcc = 0;    
+			let prevPitchRaw = null;
+			let prevAlphaCorr = null;
+			let yaw0 = 0;
+			let pitch0 = 0;
+			let calibrated = false;
+			
+			function onDO(e) {
+				  if (e.alpha == null || e.beta == null || e.gamma == null) return;
+				
+				  const alpha = degToRad(e.alpha);
+				  const beta  = degToRad(e.beta);
+				  const gamma = degToRad(e.gamma);
+				  const cam = VAX.camera;
+				  cam.rotation.order = "YXZ";
+				
+				  const ca = Math.cos(screenAngle);
+				  const sa = Math.sin(screenAngle);
+				  const tiltX = beta * ca + gamma * sa;
+				  const pitchRaw = -tiltX;
+				
+				  if (prevPitchRaw === null) prevPitchRaw = pitchRaw;
+				  let dPitch = wrapPi(pitchRaw - prevPitchRaw);
+				  prevPitchRaw = pitchRaw;
+				
+				  dPitch = clamp(dPitch, -0.45, 0.45);
+				
+				  pitchAcc += dPitch;
+				  let alphaCorr = alpha - screenAngle;
+				  alphaCorr += Math.PI;
+				
+				  if (prevAlphaCorr === null) prevAlphaCorr = alphaCorr;
+				  let dYaw = wrapPi(alphaCorr - prevAlphaCorr);
+				  prevAlphaCorr = alphaCorr;
+				  dYaw = clamp(dYaw, -0.35, 0.35);
+				
+				  if (Math.abs(pitchRaw) > degToRad(75)) dYaw *= 0.25;
+				
+				  yaw += dYaw;
+				
+				  if (!calibrated) {
+				    yaw0 = yaw;
+				    pitch0 = pitchAcc;
+				    calibrated = true;
+				  }
+				
+				  const yawEff   = wrapPi(yaw - yaw0);
+				  const pitchEff = wrapPi(pitchAcc - pitch0);
+				  const smoothing = 0.25;
+				  cam.rotation.x += (pitchEff - cam.rotation.x) * smoothing;
+				  cam.rotation.y += (yawEff   - cam.rotation.y) * smoothing;
+				  cam.rotation.z = 0;
+			}
+
+			function animate(){}
+		</script>
+	</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
