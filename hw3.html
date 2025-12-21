@@ -148,7 +148,8 @@
 			  let pitchEff = pitchAcc;
 			  let yawEff   = yaw;
 			
-			  const halfPi = Math.PI / 2;
+			  const extra = degToRad(12);        
+			  const halfPi = Math.PI / 2 + extra; 
 			  while (pitchEff > halfPi) {
 			    pitchEff = Math.PI - pitchEff; 
 			    yawEff += Math.PI;
@@ -169,6 +170,7 @@
 		</script>
 	</body>
 </html>
+
 
 
 
