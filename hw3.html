@@ -24,7 +24,7 @@
 			import * as THREE from "three";
 			import * as VAX from "vax";
 
-			VAX.initParallax( animate,2);
+			VAX.initParallax(animate,2);
 
 			VAX.scene.background = new THREE.Color('white');
 
@@ -164,6 +164,8 @@
 			  cam.rotation.y += (yawEff   - cam.rotation.y) * smoothing;
 			  cam.rotation.z = 0; 
 			}
+
+			function animate(){}
 		</script>
 	</body>
 </html>
