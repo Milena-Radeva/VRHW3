@@ -96,6 +96,7 @@
 			  screenAngle = (screen.orientation?.angle ?? window.orientation ?? 0) * Math.PI / 180;
 			  prevAlpha = null;
 			  prevPitchRaw = null;
+			  prevYawRaw = null;
 			}, true);
 
 			let screenAngle = (screen.orientation?.angle ?? window.orientation ?? 0) * Math.PI / 180;
@@ -114,6 +115,7 @@
 			let prevPitchRaw = null;
 			VAX.camera.rotation.set(0,Math.PI/2,0);
 			const PITCH_OFFSET = -Math.PI / 2;
+			let prevYawRaw = null;
 			
 			function onDO(e) {
   if (e.alpha == null || e.beta == null || e.gamma == null) return;
@@ -125,16 +127,16 @@
   const PHONE_FACING_USER = false;
   const cam = VAX.camera;
   cam.rotation.order = "YXZ";
+  const tiltY = -beta * sa + gamma * ca;
 
-  // --- YAW (360) ---
-  let alphaCorrected = alpha - screenAngle;
-  if (PHONE_FACING_USER) alphaCorrected += Math.PI;
+  // --- YAW от tiltY (по-стабилно при крайни pitch) ---
+const yawRaw = tiltY; // ако е обратно, сложи -tiltY
 
-  if (prevAlpha === null) prevAlpha = alphaCorrected;
-  const dAlpha = wrapPi(alphaCorrected - prevAlpha);
-  prevAlpha = alphaCorrected;
+if (prevYawRaw === null) prevYawRaw = yawRaw;
+const dYaw = wrapPi(yawRaw - prevYawRaw);
+prevYawRaw = yawRaw;
 
-  yaw += dAlpha;
+yaw += dYaw;
 
   // --- PITCH (360) ---
   const ca = Math.cos(screenAngle);
@@ -165,6 +167,7 @@
 		</script>
 	</body>
 </html>
+
 
 
 
